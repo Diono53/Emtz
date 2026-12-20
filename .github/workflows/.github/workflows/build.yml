@@ -13,12 +13,19 @@ jobs:
 
       - name: Ekstrak proyek dari zip
         run: |
-          Z="$(ls IconPackMtz_v3_proyek*.zip | head -1)"
+          echo "Isi folder utama repository:"
+          ls -la
+          Z="$(ls IconPackMtz_v*_proyek*.zip 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$Z" ]; then
+            echo "TIDAK ADA zip IconPackMtz_v..._proyek.zip di folder utama repository."
+            echo "Unggah IconPackMtz_v3_proyek.zip ke halaman utama repository."
+            exit 1
+          fi
           echo "Memakai: $Z"
           mkdir app_src
           unzip -q "$Z" -d app_src
           ls app_src/app/src/main/java/id/iconmtz
-          grep -c "Gaya ikon" app_src/app/src/main/java/id/iconmtz/MainActivity.kt
+          grep -c "applyAll" app_src/app/src/main/java/id/iconmtz/Style.kt
 
       - uses: actions/setup-java@v4
         with:
