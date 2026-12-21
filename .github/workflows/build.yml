@@ -1,4 +1,4 @@
-name: Build APK v13 dari zip
+name: Build MTZ Editor v1 dari zip
 
 on:
   workflow_dispatch:
@@ -15,17 +15,17 @@ jobs:
         run: |
           echo "Isi folder utama repository:"
           ls -la
-          Z="$(ls IconPackMtz_v*_proyek*.zip 2>/dev/null | sort -V | tail -1)"
+          Z="$(ls MtzEditor_v*_proyek*.zip 2>/dev/null | sort -V | tail -1)"
           if [ -z "$Z" ]; then
-            echo "TIDAK ADA zip IconPackMtz_v..._proyek.zip di folder utama repository."
-            echo "Unggah IconPackMtz_v13_proyek.zip ke halaman utama repository."
+            echo "TIDAK ADA zip MtzEditor_v..._proyek.zip di folder utama repository."
+            echo "Unggah MtzEditor_v1_proyek.zip ke halaman utama repository."
             exit 1
           fi
           echo "Memakai: $Z"
           mkdir app_src
           unzip -q "$Z" -d app_src
-          ls app_src/app/src/main/java/id/iconmtz
-          grep -c "fmtTime" app_src/app/src/main/java/id/iconmtz/MainActivity.kt
+          ls app_src/app/src/main/java/id/mtzeditor
+          grep -c "buildEdited" app_src/app/src/main/java/id/mtzeditor/MainActivity.kt
 
       - uses: actions/setup-java@v4
         with:
@@ -52,5 +52,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: IconPackMtz-v13-apk
+          name: MtzEditor-v1-apk
           path: app_src/app/build/outputs/apk/debug/app-debug.apk
