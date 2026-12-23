@@ -1,4 +1,4 @@
-name: Build MTZ Editor v4 dari zip
+name: Build MTZ Editor v5 dari zip
 
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ jobs:
           Z="$(ls MtzEditor_v*_proyek*.zip 2>/dev/null | sort -V | tail -1)"
           if [ -z "$Z" ]; then
             echo "TIDAK ADA zip MtzEditor_v..._proyek.zip di folder utama repository."
-            echo "Unggah MtzEditor_v4_proyek.zip ke halaman utama repository."
+            echo "Unggah MtzEditor_v5_proyek.zip ke halaman utama repository."
             exit 1
           fi
           echo "Memakai: $Z"
@@ -52,5 +52,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MtzEditor-v4-apk
+          name: MtzEditor-v5-apk
           path: app_src/app/build/outputs/apk/debug/app-debug.apk
