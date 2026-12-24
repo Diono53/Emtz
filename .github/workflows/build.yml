@@ -1,4 +1,8 @@
-name: Build MTZ Editor v5 dari zip
+name: Build APK dari zip proyek
+
+# Satu workflow untuk semua aplikasi. Cukup unggah zip proyek (mis. MtzEditor_v6_proyek.zip)
+# ke folder utama repository. Setiap awalan nama (IconPackMtz, MtzEditor, dst.) dibangun dari
+# zip dengan nomor versi tertinggi. Tidak perlu ganti file ini lagi tiap versi baru.
 
 on:
   workflow_dispatch:
@@ -11,22 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Ekstrak proyek dari zip
-        run: |
-          echo "Isi folder utama repository:"
-          ls -la
-          Z="$(ls MtzEditor_v*_proyek*.zip 2>/dev/null | sort -V | tail -1)"
-          if [ -z "$Z" ]; then
-            echo "TIDAK ADA zip MtzEditor_v..._proyek.zip di folder utama repository."
-            echo "Unggah MtzEditor_v5_proyek.zip ke halaman utama repository."
-            exit 1
-          fi
-          echo "Memakai: $Z"
-          mkdir app_src
-          unzip -q "$Z" -d app_src
-          ls app_src/app/src/main/java/id/mtzeditor
-          grep -c "class FullEditor" app_src/app/src/main/java/id/mtzeditor/FullEditor.kt
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -36,21 +24,57 @@ jobs:
         with:
           gradle-version: 8.7
 
-      - name: Build debug APK
-        working-directory: app_src
+      - name: Bangun semua proyek zip di folder utama
         run: |
-          set +e
-          gradle assembleDebug --no-daemon --console=plain > ../build.log 2>&1
-          code=$?
-          set -e
-          if [ $code -ne 0 ]; then
-            echo "=============== RINGKASAN ERROR ==============="
-            grep -E "^e: |error: |What went wrong|Execution failed" -A2 ../build.log | head -40
-            grep -E "^e: |error: " ../build.log | head -8 | while read -r l; do echo "::error::$l"; done
+          echo "Isi folder utama repository:"
+          ls -la
+          mkdir -p out
+          failed=0
+          found=0
+          PREFIXES="$(ls *_v*_proyek*.zip 2>/dev/null | sed 's/_v[0-9].*//' | sort -u || true)"
+          if [ -z "$PREFIXES" ]; then
+            echo "TIDAK ADA zip berformat NamaApp_vN_proyek.zip di folder utama repository."
             exit 1
           fi
+          for P in $PREFIXES; do
+            Z="$(ls ${P}_v*_proyek*.zip | sort -V | tail -1)"
+            echo "=============== $P : memakai $Z ==============="
+            found=$((found+1))
+            D="app_$P"
+            rm -rf "$D"
+            mkdir "$D"
+            unzip -q "$Z" -d "$D"
+            if [ ! -f "$D/settings.gradle.kts" ]; then
+              S="$(find "$D" -maxdepth 2 -name settings.gradle.kts | head -1)"
+              if [ -n "$S" ]; then D="$(dirname "$S")"; fi
+            fi
+            if [ ! -f "$D/settings.gradle.kts" ]; then
+              echo "::error::$Z tidak berisi settings.gradle.kts di bagian atas zip"
+              failed=1
+              continue
+            fi
+            LOG="$GITHUB_WORKSPACE/build_$P.log"
+            set +e
+            (cd "$D" && gradle assembleDebug --no-daemon --console=plain > "$LOG" 2>&1)
+            code=$?
+            set -e
+            if [ $code -ne 0 ]; then
+              echo "=============== RINGKASAN ERROR $P ==============="
+              grep -E "^e: |error: |What went wrong|Execution failed" -A2 "$LOG" | head -40 || true
+              grep -E "^e: |error: " "$LOG" | head -8 | while read -r l; do echo "::error::$P: $l"; done || true
+              failed=1
+              continue
+            fi
+            APK="$D/app/build/outputs/apk/debug/app-debug.apk"
+            cp "$APK" "out/${Z%_proyek*}.apk"
+            echo "Selesai: out/${Z%_proyek*}.apk"
+          done
+          ls -la out
+          exit $failed
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: MtzEditor-v5-apk
-          path: app_src/app/build/outputs/apk/debug/app-debug.apk
+          name: APK-hasil
+          path: out/*.apk
+          if-no-files-found: error
