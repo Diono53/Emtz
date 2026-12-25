@@ -60,7 +60,7 @@ jobs:
             set -e
             if [ $code -ne 0 ]; then
               echo "=============== RINGKASAN ERROR $P ==============="
-              grep -E "^e: |error: |What went wrong|Execution failed" -A2 "$LOG" | head -40 || true
+              grep -E "^e: |error: |What went wrong|Execution failed" -A14 "$LOG" | head -90 || true
               grep -E "^e: |error: " "$LOG" | head -8 | while read -r l; do echo "::error::$P: $l"; done || true
               failed=1
               continue
